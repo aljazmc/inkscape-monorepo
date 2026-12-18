@@ -2,50 +2,66 @@
 
 [![License: GPL v3 or later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 [![Inkscape: 1.4](https://img.shields.io/badge/Inkscape-1.4-000000?logo=inkscape&logoColor=white)](https://inkscape.org/)
-[![Output: extension .zip](https://img.shields.io/badge/output-extension%20.zip-0a7bbb)](#running-things)
+[![Output: extension .zip](https://img.shields.io/badge/output-extension%20.zip-0a7bbb)](#usage)
 [![Docker: aljazmc/inkscape-debian](https://img.shields.io/badge/Docker-aljazmc%2Finkscape--debian-2496ed?logo=docker&logoColor=white)](https://hub.docker.com/r/aljazmc/inkscape-debian)
-[![CI: local, act](https://img.shields.io/badge/CI-local%2C%20act-6b4fbb?logo=githubactions&logoColor=white)](#ci)
+[![CI: local, act](https://img.shields.io/badge/CI-local%2C%20act-6b4fbb?logo=githubactions&logoColor=white)](#continuous-integration)
 
-Inkscape extensions for [inkscape.org](https://inkscape.org/gallery/=extension/), written in Python with `inkex`: one folder an extension, and a test runner and a packer at the root.
+A monorepo of Inkscape extensions for [inkscape.org](https://inkscape.org/gallery/=extension/), written in Python with `inkex`. Each extension has its own folder; a shared test runner and packer sit at the root.
 
-| Path | What it is |
+## Repository layout
+
+| Path | Purpose |
 | --- | --- |
-| `<extension>/` | An extension: `<extension>.inx`, which describes it to Inkscape, and `<extension>.py`, its effect, with `__version__`, e.g. `starter/`. |
-| `test.py` | Runs `test_<extension>()` of `test.py`: the effect with `inkex` on a drawing, and the extension installed into Inkscape and run there on a virtual display. |
+| `<extension>/` | One extension: `<extension>.inx`, which describes it to Inkscape, and `<extension>.py`, its effect, which defines `__version__`. For example `starter/`. |
+| `test.py` | Runs the extension's `test_<extension>()` function: the effect with `inkex` on a drawing, then the extension installed into Inkscape and run on a virtual display. |
 | `build.py` | Checks an extension and packs it into `build/<extension>-<version>.zip`. |
-| `.github/act/ci.yml` | The local CI. |
-| `.github/workflows/publish.yml` | Publishing, commented out until there is something to publish, but for its job `lint`, ShellCheck and Ruff. |
+| `.github/act/ci.yml` | The local continuous integration workflow. |
+| `.github/workflows/publish.yml` | The publishing workflow. Only its `lint` job (ShellCheck and Ruff) is active until there is something to publish. |
 
-## An extension
+## Extensions
 
-`starter/` adds **Extensions > Starter > Starter**: a blue square of the given size in the middle of the page. A new extension: copy `starter/` to `<name>/`, rename both files to `<name>`, change the `<id>`, `<name>` and parameters of the `.inx` and the effect of the `.py`, and add a `test_<name>()` to `test.py`. See [How to Write Extensions](https://inkscape.org/develop/extensions/) for the rest.
+`starter/` adds **Extensions > Starter > Starter**, which draws a blue square of a given size in the middle of the page. It also serves as the template for new extensions:
 
-## Running things
+1. Copy `starter/` to `<name>/` and rename both files to `<name>`.
+2. Change the `<id>`, `<name>` and parameters in the `.inx` file, and the effect in the `.py` file.
+3. Add a `test_<name>()` function to `test.py`.
 
-Inkscape, Python and Ruff run in Docker, in [`aljazmc/inkscape-debian`](https://hub.docker.com/r/aljazmc/inkscape-debian), the image of the CI, nothing is installed on the host:
+[How to Write Extensions](https://inkscape.org/develop/extensions/) covers the rest.
+
+## Usage
+
+Inkscape, Python and Ruff run in Docker, in [`aljazmc/inkscape-debian`](https://hub.docker.com/r/aljazmc/inkscape-debian), the same image the CI uses, so nothing needs to be installed on the host:
 
 ```sh
-./project.sh test starter      # test it with inkex and in Inkscape
-./project.sh build starter     # build/starter-1.0.0.zip
+./project.sh test starter      # test the extension with inkex and in Inkscape
+./project.sh build starter     # check and pack it into build/starter-1.0.0.zip
 ./project.sh lint              # lint with Ruff
-./project.sh fix               # write the fixes of Ruff
-./project.sh inkscape <args>   # any Inkscape command, e.g. ./project.sh inkscape --version
-./project.sh clean [-n]        # remove build/ and the caches (-n only lists it)
-./project.sh shell             # a shell in the container
+./project.sh fix               # apply Ruff's fixes
+./project.sh inkscape <args>   # run any Inkscape command, e.g. ./project.sh inkscape --version
+./project.sh clean [-n]        # remove build/ and the caches (-n only lists them)
+./project.sh shell             # open a shell in the container
 ```
 
-`clean` removes only what git ignores and does not track, so never a committed file or a secret, works from whichever directory it is run, and prints nothing unless something fails.
+`docker-compose.yml` runs every command as the host user on the repository, so the files it writes belong to that user. The image is pinned by tag and digest. `build/` is ignored by git. To try a package in Inkscape, use **Extensions > Manage Extensions > Install Package**, or unpack it into the folder shown under **Edit > Preferences > System > User extensions**.
 
-`docker-compose.yml` runs them as the host user on the repository; `build/` is ignored by git. To try a package in Inkscape: **Extensions > Manage Extensions > Install Package**, or unpack it into the folder of **Edit > Preferences > System > User extensions**.
+`clean` removes only files that git ignores and does not track, so it never touches a committed file or a secret. It works from any directory and prints nothing unless something fails.
 
-## CI
+## Continuous integration
 
-The CI is local only, run from the root with `gh act --trust-project-actrc` ([act](https://github.com/nektos/act)), never on GitHub. It reads `.actrc`; act ignores its container options, which mount the volume, without `--trust-project-actrc`. `.actrc` runs `.github/act/ci.yml` in `aljazmc/inkscape-debian`: it lints with Ruff, tests and packs every extension and copies the packages into the `inkscape-monorepo-ci` Docker volume, under `build/`.
+The CI runs locally only, with [act](https://github.com/nektos/act), never on GitHub:
+
+```sh
+gh act --trust-project-actrc
+```
+
+act reads `.actrc`, which runs `.github/act/ci.yml` in `aljazmc/inkscape-debian`. Without `--trust-project-actrc`, act ignores the container options in `.actrc`, which mount the output volume. The workflow lints with Ruff, tests and packs every extension, and copies the packages to the `inkscape-monorepo-ci` Docker volume, under `build/`.
 
 ## Publishing
 
-`.github/workflows/publish.yml` is commented out until there is something to publish, but for its job `lint`, ShellCheck and Ruff, which runs on a tag or by hand: remove the `# ` at the start of the other lines to enable the rest, which then runs after `lint`. Enabled, it runs on GitHub's own `ubuntu-latest`, with Ubuntu's Inkscape installed there: run by hand, it tests and packs an extension; on a tag `<extension>-v<version>`, e.g. `starter-v1.0.0`, it also attaches the package to a GitHub release. inkscape.org has no upload API yet, so the package is uploaded there by hand, in the category Extensions, and reaches the Extension Manager once a reviewer has vetted it.
+`.github/workflows/publish.yml` stays commented out until there is something to publish, except for its `lint` job, which runs ShellCheck and Ruff on a tag or when started manually. To enable publishing, remove the `# ` at the start of the remaining lines; the publishing job then runs after `lint`.
+
+Once enabled, the workflow runs on GitHub's `ubuntu-latest` with Ubuntu's Inkscape. Started manually, it tests and packs an extension. On a tag `<extension>-v<version>`, for example `starter-v1.0.0`, it also attaches the package to a GitHub release. inkscape.org does not offer an upload API yet, so the package has to be uploaded there manually, in the Extensions category; it appears in the Extension Manager once a reviewer has approved it.
 
 ## License
 
-Copyright (c) 2026 aljazmc. Licensed under the [GNU General Public License v3.0 or later](LICENSE), the license of Inkscape, whose inkex the extensions import.
+Copyright (c) 2026 aljazmc. Licensed under the [GNU General Public License v3.0 or later](LICENSE), the license of Inkscape, whose `inkex` library the extensions use.
