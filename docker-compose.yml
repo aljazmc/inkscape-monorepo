@@ -1,0 +1,19 @@
+# Inkscape, Python and Ruff of ./project.sh, in aljazmc/inkscape-debian as in
+# the CI, on the repository as it is on the host: the files it writes are the
+# host user's.
+
+name: inkscape-monorepo
+
+services:
+    inkscape:
+        image: aljazmc/inkscape-debian:1.4-20261217
+        user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+        working_dir: /w
+        init: true
+        environment:
+            HOME: /tmp
+            PYTHONDONTWRITEBYTECODE: "1"
+            # inkex, also set in builds of the image after 20261217
+            PYTHONPATH: /usr/share/inkscape/extensions
+        volumes:
+            - .:/w
