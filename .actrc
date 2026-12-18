@@ -1,0 +1,6 @@
+-W .github/act/ci.yml
+-P inkscape=aljazmc/inkscape-debian:1.4-20261217
+--pull=false
+--detect-event
+--container-options -v inkscape-monorepo-ci:/ci
+--env-file /dev/null

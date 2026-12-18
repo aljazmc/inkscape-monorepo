@@ -1,0 +1,41 @@
+name: CI inkscape-monorepo
+
+on: workflow_dispatch
+
+permissions:
+    contents: read
+
+jobs:
+    lint:
+        if: github.actor == 'nektos/act'
+        runs-on: inkscape
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@v7
+            - run: ruff check --no-cache .
+
+    build:
+        needs: lint
+        if: github.actor == 'nektos/act'
+        runs-on: inkscape
+        timeout-minutes: 20
+        env:
+            PYTHONDONTWRITEBYTECODE: "1"
+            # inkex, also set in builds of the image after 20261217
+            PYTHONPATH: /usr/share/inkscape/extensions
+        steps:
+            - uses: actions/checkout@v7
+            - name: Take over /ci
+              run: |
+                  sudo chown "$(id -u):$(id -g)" /ci
+                  rm -rf /ci/build
+                  mkdir -p /ci/build
+
+            - name: Test and pack the extensions
+              run: |
+                  for inx in */*.inx; do
+                      extension=$(dirname "$inx")
+                      python3 test.py "$extension"
+                      python3 build.py "$extension"
+                  done
+                  cp -v build/*.zip /ci/build/
