@@ -1,82 +1,80 @@
-# Publishes an extension when a tag <extension>-v<version> is pushed, e.g.
-# starter-v1.0.0: tests it, packs it and attaches the package to a GitHub
-# release, from where it goes to inkscape.org, the default repository of
-# Inkscape's Extension Manager. It runs on GitHub's own ubuntu-latest, with
-# Ubuntu's Inkscape installed there; the local CI (.github/act/ci.yml) tests
-# in aljazmc/inkscape-debian instead.
+# Commented out until there is something to publish: remove the "# " at the start of every line to enable it.
 #
-# inkscape.org has no upload API yet: the package is uploaded by hand on
-# https://inkscape.org/gallery/=extension/, in the category Extensions, and
-# is installable from the Extension Manager once a reviewer has vetted it.
-# The step "Upload to inkscape.org" is where an upload goes when there is an
-# API; until then it only prints what to do.
+# # Publishes an extension when a tag <extension>-v<version> is pushed, e.g.
+# # starter-v1.0.0: tests it, packs it and attaches the package to a GitHub
+# # release, from where it goes to inkscape.org, the default repository of
+# # Inkscape's Extension Manager. It runs on GitHub's own ubuntu-latest, with
+# # Ubuntu's Inkscape installed there; the local CI (.github/act/ci.yml) tests
+# # in aljazmc/inkscape-debian instead.
+# #
+# # inkscape.org has no upload API yet: the package is uploaded by hand on
+# # https://inkscape.org/gallery/=extension/, in the category Extensions, and
+# # is installable from the Extension Manager once a reviewer has vetted it.
+# # The step "Upload to inkscape.org" is where an upload goes when there is an
+# # API; until then it only prints what to do.
+# #
+# name: Publish to inkscape.org
 #
-# Not enabled yet: the steps after "Test and pack" are commented out. To
-# enable them, uncomment them, the trigger on tags and contents: write.
-
-name: Publish to inkscape.org
-
-on:
-    workflow_dispatch:
-        inputs:
-            extension:
-                description: The extension to test and pack, e.g. starter
-                default: starter
-    # push:
-    #     tags:
-    #         - "*-v*"
-
-permissions:
-    contents: read
-    # contents: write  # to create the release
-
-jobs:
-    publish:
-        runs-on: ubuntu-latest
-        timeout-minutes: 20
-        env:
-            PYTHONDONTWRITEBYTECODE: "1"
-            PYTHONPATH: /usr/share/inkscape/extensions
-        steps:
-            - uses: actions/checkout@v7
-
-            - name: Install Inkscape
-              run: |
-                  sudo apt-get update
-                  sudo apt-get install -y inkscape xauth xvfb
-                  inkscape --version
-
-            - name: Read the extension
-              id: extension
-              env:
-                  INPUT: ${{ inputs.extension }}
-              run: |
-                  if [ "$GITHUB_REF_TYPE" = tag ]; then
-                      extension="${GITHUB_REF_NAME%-v*}"
-                      version="${GITHUB_REF_NAME##*-v}"
-                      grep -qx "__version__ = \"$version\"" "$extension/$extension.py" ||
-                          { echo "the tag does not match __version__ in $extension/$extension.py"; exit 1; }
-                  else
-                      extension="$INPUT"
-                  fi
-                  echo "extension=$extension" >> "$GITHUB_OUTPUT"
-
-            - name: Test and pack
-              env:
-                  EXTENSION: ${{ steps.extension.outputs.extension }}
-              run: |
-                  python3 test.py "$EXTENSION"
-                  python3 build.py "$EXTENSION"
-
-            # - name: Release on GitHub
-            #   if: github.ref_type == 'tag'
-            #   env:
-            #       GH_TOKEN: ${{ github.token }}
-            #   run: gh release create "$GITHUB_REF_NAME" build/*.zip --title "$GITHUB_REF_NAME" --notes "Release $GITHUB_REF_NAME"
-
-            # - name: Upload to inkscape.org
-            #   if: github.ref_type == 'tag'
-            #   run: |
-            #       echo "Upload build/*.zip on https://inkscape.org/gallery/=extension/, category Extensions."
-            #       # with an API, e.g.:
-            #       # curl --fail-with-body -H "Authorization: Bearer $INKSCAPE_TOKEN" -F "file=@build/..." https://inkscape.org/...
+# on:
+#     workflow_dispatch:
+#         inputs:
+#             extension:
+#                 description: The extension to test and pack, e.g. starter
+#                 default: starter
+#     push:
+#         tags:
+#             - "*-v*"
+#
+# permissions:
+#     contents: write  # to create the release
+#
+# jobs:
+#     publish:
+#         runs-on: ubuntu-latest
+#         timeout-minutes: 20
+#         env:
+#             PYTHONDONTWRITEBYTECODE: "1"
+#             PYTHONPATH: /usr/share/inkscape/extensions
+#         steps:
+#             - uses: actions/checkout@v7
+#
+#             - name: Install Inkscape
+#               run: |
+#                   sudo apt-get update
+#                   sudo apt-get install -y inkscape xauth xvfb
+#                   inkscape --version
+#
+#             - name: Read the extension
+#               id: extension
+#               env:
+#                   INPUT: ${{ inputs.extension }}
+#               run: |
+#                   if [ "$GITHUB_REF_TYPE" = tag ]; then
+#                       extension="${GITHUB_REF_NAME%-v*}"
+#                       version="${GITHUB_REF_NAME##*-v}"
+#                       grep -qx "__version__ = \"$version\"" "$extension/$extension.py" ||
+#                           { echo "the tag does not match __version__ in $extension/$extension.py"; exit 1; }
+#                   else
+#                       extension="$INPUT"
+#                   fi
+#                   echo "extension=$extension" >> "$GITHUB_OUTPUT"
+#
+#             - name: Test and pack
+#               env:
+#                   EXTENSION: ${{ steps.extension.outputs.extension }}
+#               run: |
+#                   python3 test.py "$EXTENSION"
+#                   python3 build.py "$EXTENSION"
+#
+#             - name: Release on GitHub
+#               if: github.ref_type == 'tag'
+#               env:
+#                   GH_TOKEN: ${{ github.token }}
+#               run: gh release create "$GITHUB_REF_NAME" build/*.zip --title "$GITHUB_REF_NAME" --notes "Release $GITHUB_REF_NAME"
+#
+#             - name: Upload to inkscape.org
+#               if: github.ref_type == 'tag'
+#               run: |
+#                   echo "Upload build/*.zip on https://inkscape.org/gallery/=extension/, category Extensions."
+#                   # with an API, e.g.:
+#                   # curl --fail-with-body -H "Authorization: Bearer $INKSCAPE_TOKEN" -F "file=@build/..." https://inkscape.org/...

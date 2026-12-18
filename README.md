@@ -14,7 +14,7 @@ Inkscape extensions for [inkscape.org](https://inkscape.org/gallery/=extension/)
 | `test.py` | Runs `test_<extension>()` of `test.py`: the effect with `inkex` on a drawing, and the extension installed into Inkscape and run there on a virtual display. |
 | `build.py` | Checks an extension and packs it into `build/<extension>-<version>.zip`. |
 | `.github/act/ci.yml` | The local CI. |
-| `.github/workflows/publish.yml` | Publishing, its release steps not enabled yet. |
+| `.github/workflows/publish.yml` | Publishing, commented out until there is something to publish. |
 
 ## An extension
 
@@ -41,7 +41,7 @@ The CI is local only, run from the root with `gh act --trust-project-actrc` ([ac
 
 ## Publishing
 
-`.github/workflows/publish.yml` runs on GitHub's own `ubuntu-latest`, with Ubuntu's Inkscape installed there: run by hand, it tests and packs an extension; on a tag `<extension>-v<version>`, e.g. `starter-v1.0.0`, it is meant to attach the package to a GitHub release too. inkscape.org has no upload API yet, so the package is uploaded there by hand, in the category Extensions, and reaches the Extension Manager once a reviewer has vetted it. Releasing is not enabled: the tag trigger and the steps after testing are commented out.
+`.github/workflows/publish.yml` is commented out until there is something to publish: remove the `# ` at the start of every line to enable it. Enabled, it runs on GitHub's own `ubuntu-latest`, with Ubuntu's Inkscape installed there: run by hand, it tests and packs an extension; on a tag `<extension>-v<version>`, e.g. `starter-v1.0.0`, it also attaches the package to a GitHub release. inkscape.org has no upload API yet, so the package is uploaded there by hand, in the category Extensions, and reaches the Extension Manager once a reviewer has vetted it.
 
 ## License
 
