@@ -4,6 +4,8 @@
 ##
 ##   ./project.sh test <extension>     test it with inkex and in Inkscape
 ##   ./project.sh build <extension>    check it and pack it into build/<extension>-<version>.zip
+##   ./project.sh check [extension]    test and build every extension, or one, with inkex and
+##                                     in Inkscape without a window, as the release workflow does
 ##   ./project.sh lint                 lint with Ruff, as the CI does
 ##   ./project.sh fix                  write the fixes of Ruff
 ##   ./project.sh inkscape <args>      run Inkscape, e.g. ./project.sh inkscape --version
@@ -25,6 +27,24 @@ run() {
 ## need <command> <extension>: stops with the usage when no extension is given
 need() {
     [ -n "${2:-}" ] || { echo "usage: ./project.sh $1 <extension>" >&2; exit 1; }
+}
+
+## check [package]: tests every extension of .github/packages.sh, or the one given, with
+## inkex and in Inkscape without a window, and checks and packs it, as the release
+## workflow does
+check() {
+    local packages=() package
+    if [ -n "${1:-}" ]; then
+        .github/packages.sh path "$1" > /dev/null
+        packages=("$1")
+    else
+        mapfile -t packages < <(.github/packages.sh list)
+    fi
+    for package in "${packages[@]}"; do
+        run python3 test.py "$package"
+        run python3 build.py "$package"
+        echo "$package: ok"
+    done
 }
 
 clean() {
@@ -105,6 +125,7 @@ clean() {
 case "${1:-}" in
     test) need test "${2:-}"; run python3 test.py "$2" ;;
     build) need build "${2:-}"; run python3 build.py "$2" ;;
+    check) check "${2:-}" ;;
     lint) run ruff check --no-cache . ;;
     fix) run ruff check --no-cache --fix . ;;
     inkscape) shift; run inkscape "$@" ;;
