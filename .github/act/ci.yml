@@ -13,6 +13,7 @@ jobs:
         steps:
             - uses: actions/checkout@v7
             - run: ruff check --no-cache .
+            - run: shellcheck project.sh .github/packages.sh
 
     build:
         needs: lint
@@ -33,8 +34,8 @@ jobs:
 
             - name: Test and pack the extensions
               run: |
-                  for inx in */*.inx; do
-                      extension=$(dirname "$inx")
+                  # every extension, by the list of .github/packages.sh
+                  for extension in $(.github/packages.sh list); do
                       python3 test.py "$extension"
                       python3 build.py "$extension"
                   done

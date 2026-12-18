@@ -16,7 +16,8 @@ A monorepo of Inkscape extensions for [inkscape.org](https://inkscape.org/galler
 | `test.py` | Runs the extension's `test_<extension>()` function: the effect with `inkex` on a drawing, then the extension installed into Inkscape and run on a virtual display. |
 | `build.py` | Checks an extension and packs it into `build/<extension>-<version>.zip`. |
 | `.github/act/ci.yml` | The local continuous integration workflow. |
-| `.github/workflows/publish.yml` | The publishing workflow. Only its `lint` job (ShellCheck and Ruff) is active until there is something to publish. |
+| `.github/packages.sh` | The packages, their versions and release tags, shared by the local CI and the release workflow. |
+| `.github/workflows/publish.yml` | The release workflow. Only its `lint` job (ShellCheck and Ruff) is active until there is something to release. |
 
 ## Extensions
 
@@ -56,11 +57,19 @@ gh act --trust-project-actrc
 
 act reads `.actrc`, which runs `.github/act/ci.yml` in `aljazmc/inkscape-debian`. Without `--trust-project-actrc`, act ignores the container options in `.actrc`, which mount the output volume. The workflow lints with Ruff, tests and packs every extension, and copies the packages to the `inkscape-monorepo-ci` Docker volume, under `build/`.
 
-## Publishing
+## Releases
 
-`.github/workflows/publish.yml` stays commented out until there is something to publish, except for its `lint` job, which runs ShellCheck and Ruff on a tag or when started manually. To enable publishing, remove the `# ` at the start of the remaining lines; the publishing job then runs after `lint`.
+Each extension is a package of its own: it is tested, versioned and released independently, while the tooling at the root is shared. `.github/packages.sh` defines the packages, the folders with an `.inx` file, versioned by the `__version__` of their script, for the local CI and the release workflow alike:
 
-Once enabled, the workflow runs on GitHub's `ubuntu-latest` with Ubuntu's Inkscape. Started manually, it tests and packs an extension. On a tag `<extension>-v<version>`, for example `starter-v1.0.0`, it also attaches the package to a GitHub release. inkscape.org does not offer an upload API yet, so the package has to be uploaded there manually, in the Extensions category; it appears in the Extension Manager once a reviewer has approved it.
+```sh
+.github/packages.sh list                 # the packages
+.github/packages.sh tag starter          # the release tag of one, starter-v1.0.0
+.github/packages.sh unreleased           # the packages whose version has no release yet
+```
+
+`.github/workflows/publish.yml` releases on every push to `main`: each package whose version has no tag `<package>-v<version>` yet is tested and packed, released on GitHub with that tag, its `.zip`, and the commits since its previous release as notes, and made ready for inkscape.org. inkscape.org does not offer an upload API yet, so the package is uploaded there manually, in the Extensions category, as the summary of the run says; it appears in the Extension Manager once a reviewer has approved it. Raising a package's version is therefore what releases it; a package that changed without a new version only produces a warning. A failed job can be rerun, as it keeps the release of its first run.
+
+The workflow stays commented out until there is something to release, except for its `lint` job, which runs ShellCheck and Ruff on every push to `main`. To enable it, remove the `# ` at the start of the remaining lines; the header of the file lists what has to be set up before the first run.
 
 ## License
 
