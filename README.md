@@ -57,6 +57,10 @@ gh act --trust-project-actrc
 
 act reads `.actrc`, which runs `.github/act/ci.yml` in `aljazmc/inkscape-debian`. Without `--trust-project-actrc`, act ignores the container options in `.actrc`, which mount the output volume. The workflow lints with Ruff, tests and packs every extension, and copies the packages to the `inkscape-monorepo-ci` Docker volume, under `build/`.
 
+## Naming conventions
+
+An extension's folder, its `.inx` file and its script share one name, `<name>/<name>.inx` and `<name>/<name>.py`; the `<id>` of the `.inx` is a reverse domain name, such as `org.aljazmc.starter`, and `__version__` in the script is a semantic version. A release is tagged `<name>-v<version>`, and its file is `<name>-<version>.zip`: for example, `starter-v1.0.0` and `starter-1.0.0.zip`.
+
 ## Releases
 
 Each extension is a package of its own: it is tested, versioned and released independently, while the tooling at the root is shared. `.github/packages.sh` defines the packages, the folders with an `.inx` file, versioned by the `__version__` of their script, for the local CI and the release workflow alike:
