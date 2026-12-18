@@ -1,6 +1,6 @@
 # inkscape-monorepo
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: GPL v3 or later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 [![Inkscape: 1.4](https://img.shields.io/badge/Inkscape-1.4-000000?logo=inkscape&logoColor=white)](https://inkscape.org/)
 [![Output: extension .zip](https://img.shields.io/badge/output-extension%20.zip-0a7bbb)](#running-things)
 [![Docker: aljazmc/inkscape-debian](https://img.shields.io/badge/Docker-aljazmc%2Finkscape--debian-2496ed?logo=docker&logoColor=white)](https://hub.docker.com/r/aljazmc/inkscape-debian)
@@ -48,4 +48,4 @@ The CI is local only, run from the root with `gh act --trust-project-actrc` ([ac
 
 ## License
 
-[MIT](LICENSE)
+Copyright (c) 2026 aljazmc. Licensed under the [GNU General Public License v3.0 or later](LICENSE), the license of Inkscape, whose inkex the extensions import.
