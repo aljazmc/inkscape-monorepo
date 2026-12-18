@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<inkscape-extension xmlns="http://www.inkscape.org/namespace/inkscape/extension">
+    <name>Starter</name>
+    <id>org.aljazmc.starter</id>
+    <param name="size" type="float" min="1" max="10000" gui-text="Size (px):">100</param>
+    <effect>
+        <object-type>all</object-type>
+        <effects-menu>
+            <submenu name="Starter"/>
+        </effects-menu>
+    </effect>
+    <script>
+        <command location="inx" interpreter="python">starter.py</command>
+    </script>
+</inkscape-extension>
