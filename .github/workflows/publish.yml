@@ -1,0 +1,64 @@
+# Publishes an extension when a tag <extension>-v<version> is pushed, e.g.
+# starter-v1.0.0: tests it, packs it and attaches the package to a GitHub
+# release, from where it goes to inkscape.org, the default repository of
+# Inkscape's Extension Manager.
+#
+# inkscape.org has no upload API yet: the package is uploaded by hand on
+# https://inkscape.org/gallery/=extension/, in the category Extensions, and
+# is installable from the Extension Manager once a reviewer has vetted it.
+# The step "Upload to inkscape.org" is where an upload goes when there is an
+# API; until then it only prints what to do.
+#
+# Not enabled yet: the job below only says so. To enable it:
+#   1. use an aljazmc/inkscape-debian build with inkex on PYTHONPATH and curl
+#      (after 20261217)
+#   2. remove the step "Not enabled" and uncomment the rest
+
+name: Publish to inkscape.org
+
+on:
+    workflow_dispatch:
+    # push:
+    #     tags:
+    #         - "*-v*"
+
+permissions:
+    contents: read
+    # contents: write  # to create the release
+
+jobs:
+    publish:
+        runs-on: ubuntu-latest
+        # container: aljazmc/inkscape-debian:1.4-YYYYMMDD
+        timeout-minutes: 15
+        steps:
+            - name: Not enabled
+              run: echo "Publishing is not enabled yet, see the top of .github/workflows/publish.yml"
+
+            # - uses: actions/checkout@v7
+
+            # - name: Read the tag
+            #   id: tag
+            #   run: |
+            #       extension="${GITHUB_REF_NAME%-v*}"
+            #       version="${GITHUB_REF_NAME##*-v}"
+            #       grep -qx "__version__ = \"$version\"" "$extension/$extension.py" ||
+            #           { echo "the tag does not match __version__ in $extension/$extension.py"; exit 1; }
+            #       echo "extension=$extension" >> "$GITHUB_OUTPUT"
+            #       echo "version=$version" >> "$GITHUB_OUTPUT"
+
+            # - name: Test and pack
+            #   run: |
+            #       python3 test.py "${{ steps.tag.outputs.extension }}"
+            #       python3 build.py "${{ steps.tag.outputs.extension }}"
+
+            # - name: Release on GitHub
+            #   env:
+            #       GH_TOKEN: ${{ github.token }}
+            #   run: gh release create "$GITHUB_REF_NAME" build/*.zip --title "$GITHUB_REF_NAME" --notes "Release $GITHUB_REF_NAME"
+
+            # - name: Upload to inkscape.org
+            #   run: |
+            #       echo "Upload build/*.zip on https://inkscape.org/gallery/=extension/, category Extensions."
+            #       # with an API, e.g.:
+            #       # curl --fail-with-body -H "Authorization: Bearer $INKSCAPE_TOKEN" -F "file=@build/..." https://inkscape.org/...
