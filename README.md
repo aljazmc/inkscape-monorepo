@@ -13,7 +13,9 @@ A monorepo of Inkscape extensions for [inkscape.org](https://inkscape.org/galler
 | Path | Purpose |
 | --- | --- |
 | `<extension>/` | One extension: `<extension>.inx`, which describes it to Inkscape, and `<extension>.py`, its effect, which defines `__version__`. For example `starter/`. |
-| `test.py` | Runs the extension's `test_<extension>()` function: the effect with `inkex` on a drawing, then the extension installed into Inkscape and run on a virtual display. |
+| `<extension>/tests/` | The extension's own tests, which `build.py` leaves out of its package. |
+| `tests/` | The universal tests, which every extension passes. It is not an extension. |
+| `test.py` | Runs the universal tests of `tests/` and then the extension's own tests. A test is a function `test_<what>(module, folder)` in a file `test_<what>.py`; `run_inkex()` runs the effect with `inkex` on a drawing, `run_inkscape()` the extension installed into Inkscape on a virtual display. |
 | `build.py` | Checks an extension and packs it into `build/<extension>-<version>.zip`. |
 | `.github/act/ci.yml` | The local continuous integration workflow. |
 | `.github/packages.sh` | The packages, their versions and release tags, shared by the local CI and the release workflow. |
@@ -25,7 +27,7 @@ A monorepo of Inkscape extensions for [inkscape.org](https://inkscape.org/galler
 
 1. Copy `starter/` to `<name>/` and rename both files to `<name>`.
 2. Change the `<id>`, `<name>` and parameters in the `.inx` file, and the effect in the `.py` file.
-3. Add a `test_<name>()` function to `test.py`.
+3. Change the tests in its `tests/` folder.
 
 [How to Write Extensions](https://inkscape.org/develop/extensions/) covers the rest.
 

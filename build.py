@@ -29,7 +29,9 @@ output = os.path.join(root, "build", f"{name}-{version[1]}.zip")
 os.makedirs(os.path.dirname(output), exist_ok=True)
 with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
     for directory, folders, files in os.walk(folder):
-        folders[:] = sorted(f for f in folders if f != "__pycache__")
+        folders[:] = sorted(
+            f for f in folders if f != "__pycache__"
+            and (f != "tests" or directory != folder))
         for file in sorted(files):
             path = os.path.join(directory, file)
             archive.write(path, os.path.relpath(path, folder))

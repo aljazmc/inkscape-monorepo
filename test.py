@@ -1,16 +1,19 @@
-"""Tests an extension twice: its effect run with inkex on a drawing, and the
-extension installed into Inkscape and run there on a virtual display.
+"""Tests an extension: runs the universal tests of tests/, which every
+extension passes, then its own tests of <extension>/tests/. A test is a
+function test_<what>(module, folder) of a file test_<what>.py; the helpers
+here run the extension's effect with inkex on a drawing, or the extension
+installed into Inkscape on a virtual display.
 
     python3 test.py <extension>"""
 
 import importlib
+import importlib.util
 import io
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
-from xml.etree import ElementTree
 
 import inkex
 
@@ -18,17 +21,6 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 DRAWING = b"""<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"
     viewBox="0 0 200 100"/>
 """
-INX = "{http://www.inkscape.org/namespace/inkscape/extension}"
-
-
-def extension():
-    if len(sys.argv) != 2:
-        sys.exit("usage: python3 test.py <extension>")
-    name = sys.argv[1]
-    folder = os.path.join(ROOT, name)
-    if not os.path.isfile(os.path.join(folder, name + ".inx")):
-        sys.exit(f"extension not found: {name}")
-    return name, folder
 
 
 def run_inkex(module, cls, args, drawing):
@@ -41,12 +33,13 @@ def run_inkex(module, cls, args, drawing):
     return inkex.load_svg(output.getvalue()).getroot()
 
 
-def run_inkscape(name, folder, action, drawing):
+def run_inkscape(folder, action, drawing):
     """The drawing after the extension, installed and run in Inkscape."""
+    name = os.path.basename(folder)
     with tempfile.TemporaryDirectory() as home:
         extensions = os.path.join(home, ".config", "inkscape", "extensions")
         shutil.copytree(folder, os.path.join(extensions, name),
-                        ignore=shutil.ignore_patterns("__pycache__"))
+                        ignore=shutil.ignore_patterns("__pycache__", "tests"))
         source = os.path.join(home, "in.svg")
         target = os.path.join(home, "out.svg")
         with open(source, "wb") as file:
@@ -59,33 +52,40 @@ def run_inkscape(name, folder, action, drawing):
         return inkex.load_svg(target).getroot()
 
 
-def squares(svg):
-    return [rect for rect in svg.descendants().filter(inkex.Rectangle)
-            if rect.get("id", "").startswith("starter")]
+def tests(folder):
+    """The test functions of the test_*.py files of a folder, in order."""
+    if not os.path.isdir(folder):
+        return []
+    found = []
+    for file in sorted(os.listdir(folder)):
+        if file.startswith("test_") and file.endswith(".py"):
+            path = os.path.join(folder, file)
+            spec = importlib.util.spec_from_file_location(file[:-3], path)
+            test_module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(test_module)
+            found += [(f"{file}::{name}", getattr(test_module, name))
+                      for name in vars(test_module)
+                      if name.startswith("test_")]
+    return found
 
 
-def test_starter(module, name, folder):
-    """A 40 px square, in the middle of the 200 × 100 page."""
-    svg = run_inkex(module, "Starter", ["--size=40"], DRAWING)
-    [square] = squares(svg)
-    assert (square.left, square.top, square.width, square.height) == (
-        80, 30, 40, 40), square.attrib
-    assert square.style["fill"] == module.COLOR
+def main():
+    if len(sys.argv) != 2:
+        sys.exit("usage: python3 test.py <extension>")
+    name = sys.argv[1]
+    folder = os.path.join(ROOT, name)
+    if not os.path.isfile(os.path.join(folder, name + ".inx")):
+        sys.exit(f"extension not found: {name}")
+    own = tests(os.path.join(folder, "tests"))
+    if not own:
+        sys.exit(f"no test in {name}/tests/")
+    sys.path.insert(0, folder)
+    module = importlib.import_module(name)
+    for test_name, test in tests(os.path.join(ROOT, "tests")) + own:
+        test(module, folder)
+        print(f"  {test_name}: ok")
+    print(f"{name}: ok")
 
-    # the default size, from the .inx, run by Inkscape itself
-    svg = run_inkscape(name, folder, "org.aljazmc.starter.noprefs", DRAWING)
-    [square] = squares(svg)
-    assert square.width == 100, square.attrib
 
-
-name, folder = extension()
-inx = ElementTree.parse(os.path.join(folder, name + ".inx")).getroot()
-assert inx.tag == f"{INX}inkscape-extension", "not an .inx"
-assert inx.findtext(f"{INX}id"), "the .inx has no id"
-
-sys.path.insert(0, folder)
-test = globals().get(f"test_{name.replace('-', '_')}")
-if test is None:
-    sys.exit(f"no test_{name} in test.py")
-test(importlib.import_module(name), name, folder)
-print(f"{name}: ok")
+if __name__ == "__main__":
+    main()
